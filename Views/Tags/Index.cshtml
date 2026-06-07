@@ -1,0 +1,61 @@
+@model List<SmartHub.Models.Tag>
+@{
+    ViewData["Title"] = "Теги";
+}
+
+<div class="page-layout single-col">
+    <div class="content-area">
+        <div class="content-header">
+            <div>
+                <h1 class="page-title">Теги</h1>
+                <p class="page-subtitle">@Model.Count тегів</p>
+            </div>
+            <button class="btn-create" onclick="openModal()">
+                <span>+</span> Новий тег
+            </button>
+        </div>
+
+        <div class="tags-cloud manage-list">
+            @foreach (var tag in Model)
+            {
+                <div class="manage-item">
+                    <div class="manage-item-left">
+                        <span class="tag-hash">#</span>
+                        <span class="manage-item-name">@tag.Name</span>
+                    </div>
+                    <form method="post" action="/Tags/Delete">
+                        <input type="hidden" name="id" value="@tag.Id" />
+                        <button type="submit" class="btn-icon btn-delete" onclick="return confirm('Видалити тег «#@tag.Name»? З нотаток тег буде знятий, але самі нотатки не видаляться.')">✕</button>
+                    </form>
+                </div>
+            }
+            @if (!Model.Any())
+            {
+                <div class="empty-state">
+                    <div class="empty-icon">◈</div>
+                    <p>Тегів ще немає</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- CREATE MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2>Новий тег</h2>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <form method="post" action="/Tags/Create">
+            <div class="form-group">
+                <label>Назва тегу *</label>
+                <input type="text" name="name" required placeholder="Назва тегу..." class="form-control" autofocus />
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal()">Скасувати</button>
+                <button type="submit" class="btn-primary">Створити</button>
+            </div>
+        </form>
+    </div>
+</div>

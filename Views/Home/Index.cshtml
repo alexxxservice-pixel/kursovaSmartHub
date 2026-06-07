@@ -1,0 +1,180 @@
+@model List<SmartHub.Models.TodoTask>
+@{
+    ViewData["Title"] = "Нотатки";
+    var categories = ViewBag.Categories as List<SmartHub.Models.Category> ?? new();
+    var tags = ViewBag.Tags as List<SmartHub.Models.Tag> ?? new();
+    var allTags = ViewBag.AllTags as List<SmartHub.Models.Tag> ?? new();
+    int? selCat = ViewBag.SelectedCategoryId;
+    int? selTag = ViewBag.SelectedTagId;
+}
+
+<div class="page-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="sidebar-section">
+            <div class="sidebar-heading">Всі нотатки</div>
+            <a href="/" class="sidebar-item @(selCat == null && selTag == null ? "active" : "")">
+                <span class="sidebar-dot" style="background:#a0aec0"></span>
+                Всі
+            </a>
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-heading">Категорії</div>
+            @foreach (var cat in categories)
+            {
+                <a href="/?categoryId=@cat.Id" class="sidebar-item @(selCat == cat.Id ? "active" : "")">
+                    <span class="sidebar-dot" style="background:@cat.ColorHex"></span>
+                    @cat.Name
+                </a>
+            }
+        </div>
+
+        <div class="sidebar-section">
+            <div class="sidebar-heading">Теги</div>
+            @foreach (var tag in tags)
+            {
+                <a href="/?tagId=@tag.Id" class="sidebar-item @(selTag == tag.Id ? "active" : "")">
+                    <span class="sidebar-tag-icon">#</span>
+                    @tag.Name
+                </a>
+            }
+        </div>
+    </aside>
+
+    <!-- CONTENT -->
+    <div class="content-area">
+        <div class="content-header">
+            <div>
+                <h1 class="page-title">
+                    @if (selCat.HasValue)
+                    {
+                        var c = categories.FirstOrDefault(x => x.Id == selCat);
+                        <span class="title-dot" style="background:@c?.ColorHex"></span>
+                        @c?.Name
+                    }
+                    else if (selTag.HasValue)
+                    {
+                        <span class="title-hash">#</span>@tags.FirstOrDefault(x => x.Id == selTag)?.Name
+                    }
+                    else
+                    {
+                        <span>Всі нотатки</span>
+                    }
+                </h1>
+                <p class="page-subtitle">@Model.Count нотаток</p>
+            </div>
+            <button class="btn-create" onclick="openModal()">
+                <span>+</span> Нова нотатка
+            </button>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="empty-state">
+                <div class="empty-icon">◈</div>
+                <p>Тут поки порожньо</p>
+                <span>Створіть першу нотатку</span>
+            </div>
+        }
+        else
+        {
+            <div class="tasks-grid">
+                @foreach (var task in Model)
+                {
+                    var accent = task.Category?.ColorHex ?? "#a0aec0";
+                    <div class="task-card @(task.IsDone ? "done" : "")" style="--accent:@accent">
+                        <div class="card-accent-bar"></div>
+                        <div class="card-body">
+                            <div class="card-top">
+                                <h3 class="card-title">@task.Title</h3>
+                                <div class="card-actions">
+                                    <form method="post" action="/Home/ToggleDone" style="display:inline">
+                                        <input type="hidden" name="id" value="@task.Id" />
+                                        <input type="hidden" name="categoryId" value="@selCat" />
+                                        <input type="hidden" name="tagId" value="@selTag" />
+                                        <button type="submit" class="btn-icon @(task.IsDone ? "btn-undone" : "btn-done")" title="@(task.IsDone ? "Відмінити" : "Виконано")">
+                                            @(task.IsDone ? "↩" : "✓")
+                                        </button>
+                                    </form>
+                                    <form method="post" action="/Home/Delete" style="display:inline">
+                                        <input type="hidden" name="id" value="@task.Id" />
+                                        <input type="hidden" name="categoryId" value="@selCat" />
+                                        <input type="hidden" name="tagId" value="@selTag" />
+                                        <button type="submit" class="btn-icon btn-delete" title="Видалити" onclick="return confirm('Видалити нотатку?')">✕</button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            @if (!string.IsNullOrWhiteSpace(task.Body))
+                            {
+                                <p class="card-text">@task.Body</p>
+                            }
+
+                            <div class="card-footer">
+                                @if (task.Category != null)
+                                {
+                                    <span class="badge-category" style="background:transparent;color:@task.Category.ColorHex;border-color:@task.Category.ColorHex">
+                                        @task.Category.Name
+                                    </span>
+                                }
+                                @foreach (var tag in task.Tags)
+                                {
+                                    <span class="badge-tag">#@tag.Name</span>
+                                }
+                                <span class="card-date">@task.CreatedAt.ToLocalTime().ToString("dd.MM HH:mm")</span>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+<!-- CREATE MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h2>Нова нотатка</h2>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <form method="post" action="/Home/Create">
+            <div class="form-group">
+                <label>Заголовок *</label>
+                <input type="text" name="title" required placeholder="Введіть заголовок..." class="form-control" autofocus />
+            </div>
+            <div class="form-group">
+                <label>Текст нотатки</label>
+                <textarea name="body" placeholder="Деталі, опис, список..." class="form-control" rows="4"></textarea>
+            </div>
+            <div class="form-group">
+                <label>Категорія</label>
+                <select name="categoryId" class="form-control">
+                    <option value="0">— Без категорії —</option>
+                    @foreach (var cat in categories)
+                    {
+                        <option value="@cat.Id">@cat.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Теги</label>
+                <div class="tags-checkboxes">
+                    @foreach (var tag in allTags)
+                    {
+                        <label class="tag-checkbox">
+                            <input type="checkbox" name="tagIds" value="@tag.Id" />
+                            <span>#@tag.Name</span>
+                        </label>
+                    }
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn-secondary" onclick="closeModal()">Скасувати</button>
+                <button type="submit" class="btn-primary">Створити</button>
+            </div>
+        </form>
+    </div>
+</div>

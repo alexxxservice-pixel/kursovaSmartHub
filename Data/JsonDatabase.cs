@@ -3,10 +3,6 @@ using SmartHub.Models;
 
 namespace SmartHub.Data;
 
-/// <summary>
-/// Єдине сховище даних. Зберігає все у data/db.json.
-/// Реєструється як Singleton — один екземпляр на весь час роботи застосунку.
-/// </summary>
 public class JsonDatabase
 {
     private readonly string _filePath;
@@ -30,7 +26,6 @@ public class JsonDatabase
         Load();
     }
 
-    // ── LOAD ──────────────────────────────────────────────
     private void Load()
     {
         if (!File.Exists(_filePath))
@@ -50,7 +45,6 @@ public class JsonDatabase
             Tags       = root.Tags       ?? new();
             Tasks      = root.Tasks      ?? new();
 
-            // Відновлюємо навігаційні властивості після десеріалізації
             Relink();
         }
         catch
@@ -60,7 +54,6 @@ public class JsonDatabase
         }
     }
 
-    // ── RELINK navigation properties ──────────────────────
     private void Relink()
     {
         var catMap = Categories.ToDictionary(c => c.Id);
@@ -79,7 +72,6 @@ public class JsonDatabase
         }
     }
 
-    // ── SEED ──────────────────────────────────────────────
     private void Seed()
     {
         Categories = new List<Category>
@@ -98,13 +90,11 @@ public class JsonDatabase
         Tasks = new List<TodoTask>();
     }
 
-    // ── SAVE ──────────────────────────────────────────────
     public async Task SaveAsync()
     {
         await _lock.WaitAsync();
         try
         {
-            // Перед збереженням синхронізуємо TagIds з колекцією Tags
             foreach (var task in Tasks)
                 task.TagIds = task.Tags.Select(t => t.Id).ToList();
 
@@ -132,13 +122,11 @@ public class JsonDatabase
         File.WriteAllText(_filePath, JsonSerializer.Serialize(root, _jsonOpts));
     }
 
-    // ── ID GENERATORS ─────────────────────────────────────
     public int NextCategoryId() => Categories.Count > 0 ? Categories.Max(c => c.Id) + 1 : 1;
     public int NextTagId()      => Tags.Count      > 0 ? Tags.Max(t => t.Id)      + 1 : 1;
     public int NextTaskId()     => Tasks.Count      > 0 ? Tasks.Max(t => t.Id)     + 1 : 1;
 }
 
-// ── DTO for serialization ──────────────────────────────────
 internal class DbRoot
 {
     public List<Category> Categories { get; set; } = new();
